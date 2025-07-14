@@ -7,6 +7,9 @@ class Config:
     # other clients that CloudFront. You can choose any random string.
     CUSTOM_HEADER_VALUE = "My_random_value_58dsv15e4s31"    
     
+    # Enable/disable Cognito authentication (True/False)
+    ENABLE_AUTH = False
+    
     # ID of Secrets Manager containing cognito parameters
     # When you delete a secret, you cannot create another one immediately
     # with the same name. Change this value if you destroy your stack and need

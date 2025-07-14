@@ -25,27 +25,33 @@ class CdkStack(Stack):
         # Define prefix that will be used in some resource names
         prefix = Config.STACK_NAME
 
-        # Create Cognito user pool
-        user_pool = cognito.UserPool(self, f"{prefix}UserPool")
+        # Create Cognito resources only if authentication is enabled
+        user_pool = None
+        user_pool_client = None
+        secret = None
+        
+        if Config.ENABLE_AUTH:
+            # Create Cognito user pool
+            user_pool = cognito.UserPool(self, f"{prefix}UserPool")
 
-        # Create Cognito client
-        user_pool_client = cognito.UserPoolClient(self, f"{prefix}UserPoolClient",
-                                                  user_pool=user_pool,
-                                                  generate_secret=True
-                                                  )
+            # Create Cognito client
+            user_pool_client = cognito.UserPoolClient(self, f"{prefix}UserPoolClient",
+                                                      user_pool=user_pool,
+                                                      generate_secret=True
+                                                      )
 
-        # Store Cognito parameters in a Secrets Manager secret
-        secret = secretsmanager.Secret(self, f"{prefix}ParamCognitoSecret",
-                                       secret_object_value={
-                                           "pool_id": SecretValue.unsafe_plain_text(user_pool.user_pool_id),
-                                           "app_client_id": SecretValue.unsafe_plain_text(user_pool_client.user_pool_client_id),
-                                           "app_client_secret": user_pool_client.user_pool_client_secret
-                                       },
-                                       # This secret name should be identical
-                                       # to the one defined in the Streamlit
-                                       # container
-                                       secret_name=Config.SECRETS_MANAGER_ID
-                                       )
+            # Store Cognito parameters in a Secrets Manager secret
+            secret = secretsmanager.Secret(self, f"{prefix}ParamCognitoSecret",
+                                           secret_object_value={
+                                               "pool_id": SecretValue.unsafe_plain_text(user_pool.user_pool_id),
+                                               "app_client_id": SecretValue.unsafe_plain_text(user_pool_client.user_pool_client_id),
+                                               "app_client_secret": user_pool_client.user_pool_client_secret
+                                           },
+                                           # This secret name should be identical
+                                           # to the one defined in the Streamlit
+                                           # container
+                                           secret_name=Config.SECRETS_MANAGER_ID
+                                           )
 
 
         # VPC for ALB and ECS cluster
@@ -140,8 +146,9 @@ class CdkStack(Stack):
         task_role = fargate_task_definition.task_role
         task_role.attach_inline_policy(bedrock_policy)
 
-        # Grant access to read the secret in Secrets Manager
-        secret.grant_read(task_role)
+        # Grant access to read the secret in Secrets Manager (only if auth is enabled)
+        if Config.ENABLE_AUTH and secret:
+            secret.grant_read(task_role)
 
         # Add ALB as CloudFront Origin
         origin = origins.LoadBalancerV2Origin(
@@ -196,6 +203,8 @@ class CdkStack(Stack):
         # Output CloudFront URL
         CfnOutput(self, "CloudFrontDistributionURL",
                   value=cloudfront_distribution.domain_name)
-        # Output Cognito pool id
-        CfnOutput(self, "CognitoPoolId",
-                  value=user_pool.user_pool_id)
+        
+        # Output Cognito pool id only if authentication is enabled
+        if Config.ENABLE_AUTH and user_pool:
+            CfnOutput(self, "CognitoPoolId",
+                      value=user_pool.user_pool_id)

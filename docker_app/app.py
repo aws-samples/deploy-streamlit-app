@@ -5,28 +5,26 @@ from utils.auth import Auth
 from utils.llm import Llm
 from config_file import Config
 
-# ID of Secrets Manager containing cognito parameters
-secrets_manager_id = Config.SECRETS_MANAGER_ID
+# Initialize authentication if enabled
+authenticator = None
+if Config.ENABLE_AUTH:
+    # ID of Secrets Manager containing cognito parameters
+    secrets_manager_id = Config.SECRETS_MANAGER_ID
+    # ID of the AWS region in which Secrets Manager is deployed
+    region = Config.DEPLOYMENT_REGION
+    # Initialise CognitoAuthenticator
+    authenticator = Auth.get_authenticator(secrets_manager_id, region)
+    # Authenticate user, and stop here if not logged in
+    is_logged_in = authenticator.login()
+    if not is_logged_in:
+        st.stop()
 
-# ID of the AWS region in which Secrets Manager is deployed
-region = Config.DEPLOYMENT_REGION
+    def logout():
+        authenticator.logout()
 
-# Initialise CognitoAuthenticator
-authenticator = Auth.get_authenticator(secrets_manager_id, region)
-
-# Authenticate user, and stop here if not logged in
-is_logged_in = authenticator.login()
-if not is_logged_in:
-    st.stop()
-
-
-def logout():
-    authenticator.logout()
-
-
-with st.sidebar:
-    st.text(f"Welcome,\n{authenticator.get_username()}")
-    st.button("Logout", "logout_btn", on_click=logout)
+    with st.sidebar:
+        st.text(f"Welcome,\n{authenticator.get_username()}")
+        st.button("Logout", "logout_btn", on_click=logout)
 
 # Add title on the page
 st.title("Generative AI Application")

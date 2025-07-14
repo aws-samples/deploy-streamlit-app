@@ -1,6 +1,5 @@
 import boto3
 import json
-from streamlit_cognito_auth import CognitoAuthenticator
 
 class Auth:
 
@@ -10,6 +9,11 @@ class Auth:
         Get Cognito parameters from Secrets Manager and
         returns a CognitoAuthenticator object.
         """
+        try:
+            from streamlit_cognito_auth import CognitoAuthenticator
+        except ImportError:
+            raise ImportError("streamlit-cognito-auth is required when authentication is enabled. Install with: pip install streamlit-cognito-auth==1.2.0")
+        
         # Get Cognito parameters from Secrets Manager
         secretsmanager_client = boto3.client(
             "secretsmanager",
