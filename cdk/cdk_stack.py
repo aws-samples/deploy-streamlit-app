@@ -184,14 +184,14 @@ class CdkStack(Stack):
         )
         # add a default action to the listener that will deny all requests that
         # do not have the custom header
-        http_listener.add_action(
-            "default-action",
-            action=elbv2.ListenerAction.fixed_response(
-                status_code=403,
-                content_type="text/plain",
-                message_body="Access denied",
-            ),
-        )
+        # http_listener.add_action(
+        #     "default-action",
+        #     action=elbv2.ListenerAction.fixed_response(
+        #         status_code=403,
+        #         content_type="text/plain",
+        #         message_body="Access denied",
+        #     ),
+        # )
 
         # Output CloudFront URL
         CfnOutput(self, "CloudFrontDistributionURL",
